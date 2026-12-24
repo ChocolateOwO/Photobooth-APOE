@@ -365,6 +365,16 @@ Find a file here first, then open only that file or section: `rg` the name, read
 - `App.tsx` - (no header line - add one)
 - `router.tsx` - (no header line - add one)
 
+## frontend/src/demo/
+
+The GitHub Pages demo (`npm run build:demo`, `.github/workflows/pages.yml`): the whole app with no server.
+
+- `worker.ts` - service worker that answers `/api/` in the visitor's browser
+- `server.ts` - the booth's API as the demo has it (events, visits, pictures); `server.test.ts`
+- `compose.ts`, `gif.ts` - the finished photos and the GIF, drawn in the browser
+- `start.ts` - starts the worker before the first screen
+- Its frames, stickers and themes: `scripts/export_demo.py` (from a throw-away empty booth)
+
 ## frontend/src/features/admin/
 
 - `activityText.test.ts` - (no header line - add one)

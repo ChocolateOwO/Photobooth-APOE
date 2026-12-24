@@ -1,0 +1,66 @@
+# The whole booth as a web page that needs no server (GitHub Pages), rebuilt on every push to main.
+#
+# For forks: enable Actions there and choose Settings > Pages > Source: GitHub Actions. The main
+# repository serves its files as they are; it joins in with the repository variable PAGES_DEMO=true.
+name: Pages demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-demo
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: ${{ github.event.repository.fork || vars.PAGES_DEMO == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/requirements-dev.lock
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: |
+          cd backend
+          uv venv .venv --python 3.13
+          uv pip sync --python .venv/bin/python requirements-dev.lock
+          uv pip install --python .venv/bin/python --no-deps --no-build-isolation -e .
+          cd ../frontend
+          npm ci
+      - name: Build the pages
+        working-directory: frontend
+        env:
+          PHOTOBOOTH_INSTANCE: main
+          DEMO_BASE: /${{ github.event.repository.name }}/
+        run: |
+          npm run build:demo
+          cp build/index.html build/404.html  # any address of the app opens the app
+      - name: Add the frames, stickers and themes
+        working-directory: backend
+        run: .venv/bin/python ../scripts/export_demo.py ../frontend/build/demo
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/build
+      - id: deployment
+        uses: actions/deploy-pages@v4

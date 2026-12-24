@@ -21,9 +21,21 @@ if (root === null) {
 // A camera mounted sideways (?cameraTurn=270). Read before the address is rewritten.
 installCameraTurn()
 
+// The GitHub Pages demo has no booth server: a worker in this browser answers instead.
+const demo = import.meta.env.MODE === 'demo'
+if (demo) {
+  try {
+    await (await import('./demo/start')).startDemo()
+  } catch (error) {
+    root.textContent = error instanceof Error ? error.message : 'The demo could not start.'
+    throw error
+  }
+}
+
 // Capture the pairing device key before anything else can read or log the URL.
 const deviceKeys = createStorageDeviceKeyStore(buildInstance)
 captureDeviceKeyFromFragment(window.location, window.history, deviceKeys)
+if (demo) deviceKeys.set('demo')
 
 const apiClient = createApiClient(undefined, deviceKeys)
 const adminClient = createAdminApiClient(undefined, deviceKeys)

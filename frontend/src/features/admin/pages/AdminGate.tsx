@@ -35,7 +35,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     queueMicrotask(() => setRecovering(true))
     void fetch('/kiosk/recover-admin', { method: 'POST', credentials: 'same-origin' })
       .then((response) => {
-        if (response.status === 204) window.location.replace('/admin')
+        if (response.status === 204) window.location.replace(`${import.meta.env.BASE_URL}admin`)
         else setRecovering(false)
       })
       .catch(() => setRecovering(false))
@@ -115,7 +115,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
   if (status === 'signed-out' || status === 'expired') {
     return (
       <div className={`${styles.centeredContainer} ${styles.signIn}`}>
-        <div className={styles.intro}><a href="/" className={styles.brand}><StudioMark /> {brand.name} {brand.tagline && <span>{brand.tagline}</span>}</a><p className={styles.eyebrow}>BEHIND EVERY GOOD MEMORY</p><h2>พื้นที่เล็ก ๆ<br />สำหรับความทรงจำดี ๆ</h2><p>จัดเตรียมงาน เลือกธีมและกรอบรูป<br />ให้ทุกครั้งที่กดชัตเตอร์เป็นช่วงเวลาพิเศษ</p><StudioArtwork className={styles.art} /></div>
+        <div className={styles.intro}><a href={import.meta.env.BASE_URL} className={styles.brand}><StudioMark /> {brand.name} {brand.tagline && <span>{brand.tagline}</span>}</a><p className={styles.eyebrow}>BEHIND EVERY GOOD MEMORY</p><h2>พื้นที่เล็ก ๆ<br />สำหรับความทรงจำดี ๆ</h2><p>จัดเตรียมงาน เลือกธีมและกรอบรูป<br />ให้ทุกครั้งที่กดชัตเตอร์เป็นช่วงเวลาพิเศษ</p><StudioArtwork className={styles.art} /></div>
         <div className={styles.card}>
           <p className={styles.eyebrow}>WELCOME TO YOUR STUDIO</p>
           <h1 className={styles.heading}>Admin sign in</h1>

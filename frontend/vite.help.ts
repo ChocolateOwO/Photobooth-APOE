@@ -10,10 +10,10 @@ type Language = keyof typeof languages
 const pages = Object.keys(languages) as Language[]
 const pageFile = (language: Language) => language === 'en' ? 'index.html' : `guide-${language}.html`
 
-function guide(language: Language) {
+function guide(language: Language, base = '/') {
   const template = readFileSync(resolve(help, 'standalone.html'), 'utf8')
   const fragment = readFileSync(resolve(help, `${language}.html`), 'utf8')
-    .replace(/href="\/app\/photobooth\/"/g, 'href="/"')
+    .replace(/href="\/app\/photobooth\/"/g, `href="${base}"`)
     .replace(/data-shot="([a-z0-9-]+)"/g, (_, shot: string) => {
       const preferred = `img/${language}-light-${shot}.webp`
       const fallback = `img/en-light-${shot}.webp`
@@ -30,8 +30,12 @@ function guide(language: Language) {
 }
 
 export function bundledHelp(): Plugin {
+  let base = '/'
   return {
     name: 'bundled-help',
+    configResolved(config) {
+      base = config.base
+    },
     configureServer(server) {
       server.middlewares.use('/help', (request, response, next) => {
         if (request.method !== 'GET' && request.method !== 'HEAD') return next()
@@ -59,7 +63,7 @@ export function bundledHelp(): Plugin {
       const directory = resolve(dir, 'help')
       cpSync(resolve(help, 'img'), resolve(directory, 'img'), { recursive: true })
       for (const language of pages) {
-        writeFileSync(resolve(directory, pageFile(language)), guide(language))
+        writeFileSync(resolve(directory, pageFile(language)), guide(language, base))
       }
     },
   }

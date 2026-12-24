@@ -414,6 +414,18 @@ export class HubAwareBrowserCamera extends BrowserCamera {
   }
 }
 
+/** The GitHub Pages demo: the visitor's own camera, or drawn pictures on a machine without one. */
+class DemoCamera extends BrowserCamera {
+  override async open(deviceId?: string): Promise<CameraView> {
+    try {
+      return await super.open(deviceId, 1920)
+    } catch (error) {
+      if (error instanceof CameraError && error.problem === 'missing') return new TestCamera().open()
+      throw error
+    }
+  }
+}
+
 const THIS_MACHINE = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
 
 export const CAMERA_DEVICE_SETTING = 'pb.booth.cameraDevice'
@@ -446,5 +458,6 @@ export function chooseCamera(
   hostname = window.location.hostname,
   fetcher?: FrameFetcher,
 ): CameraSource {
+  if (import.meta.env.MODE === 'demo') return new DemoCamera()
   return THIS_MACHINE.has(hostname) ? new HubAwareBrowserCamera(fetcher) : new PcCamera(fetcher)
 }

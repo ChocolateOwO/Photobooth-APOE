@@ -41,7 +41,7 @@ export function AdminLayout({ username, onLogout, children }: {
             <Link to={item.path} className={styles.navLink} aria-label={item.label} aria-current={active(item.path)?'page':undefined}><span className={styles.navIcon} aria-hidden="true">{item.mark}</span><span><strong>{item.thai}</strong><small>{item.label}</small></span></Link>
           </div>)}
         </nav>
-        <a href="/help/index.html" target="_blank" rel="noreferrer" className={styles.help} aria-label="Help">คู่มือการใช้งาน <span aria-hidden="true">↗</span></a>
+        <a href={`${import.meta.env.BASE_URL}help/index.html`} target="_blank" rel="noreferrer" className={styles.help} aria-label="Help">คู่มือการใช้งาน <span aria-hidden="true">↗</span></a>
         <div className={styles.userSection}><span className={styles.avatar} aria-hidden="true">{(username||'A').slice(0,1).toUpperCase()}</span><div><strong>Signed in as {username??''}</strong><small>Studio administrator</small></div><button type="button" aria-label={logoutFailed?'Try sign out again':'Sign out'} disabled={signingOut} onClick={()=>{void handleLogout()}} className={styles.signOutButton}>↗</button></div>
       </aside>
       <header className={styles.header}><div><span className={styles.breadcrumb}>STUDIO / </span><span>{current?.thai||'จัดการงาน'}</span></div><Link to="/booth" className={styles.openBooth}>เปิดหน้าถ่ายรูป <span aria-hidden="true">↗</span></Link></header>

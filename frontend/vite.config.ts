@@ -15,6 +15,8 @@ const proxy = {
 }
 
 export default defineConfig({
+  // Only the GitHub Pages demo (npm run build:demo) lives under a path.
+  base: process.env.DEMO_BASE ?? '/',
   plugins: [bundledHelp(), react()],
   define: {
     __PHOTOBOOTH_INSTANCE__: JSON.stringify(instance),

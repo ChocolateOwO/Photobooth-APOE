@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5191 --strictPort",
     "build": "tsc -b && vite build",
+    "build:demo": "tsc -b && vite build --mode demo --outDir build && vite build --config vite.demo-worker.config.ts",
     "preview": "vite preview --host 127.0.0.1 --port 5192 --strictPort",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint . --max-warnings=0",

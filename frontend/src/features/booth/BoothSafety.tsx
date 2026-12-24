@@ -77,7 +77,7 @@ export class BoothErrorBoundary extends Component<BoundaryProps, { failed: boole
       this.props.onRestart()
       return
     }
-    window.location.assign('/booth')
+    window.location.assign(`${import.meta.env.BASE_URL}booth`)
   }
 
   override render(): ReactNode {

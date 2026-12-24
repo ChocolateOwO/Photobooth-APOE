@@ -251,11 +251,11 @@ export function DeliveryPage() {
                     <a href={qrImage} download="photobooth-qr.svg">บันทึก QR</a>
                   </div>
                 </> : <>
-                  <EventText>
+                  {import.meta.env.MODE !== 'demo' && <EventText>
                     Point your phone camera at the code. Your phone must be on the same Wi-Fi as the booth.
-                  </EventText>
+                  </EventText>}
                   <p className={styles.url} data-testid="delivery-url">{link.url}</p>
-                  {link.expires_at && <EventText muted>The link works until {until(link.expires_at)}.</EventText>}
+                  {link.expires_at && import.meta.env.MODE !== 'demo' && <EventText muted>The link works until {until(link.expires_at)}.</EventText>}
                 </>}
               </section>}
             </div>
