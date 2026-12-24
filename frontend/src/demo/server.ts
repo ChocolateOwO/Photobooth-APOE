@@ -47,6 +47,8 @@ export interface DemoVisit {
   profileId: string
   startKey: string
   record: Visit
+  /** When the visitor last did something (ms). */
+  touched: number
 }
 
 export interface DemoState {
@@ -151,10 +153,22 @@ export class DemoServer {
   handle(request: Request): Promise<Response> {
     const run = async () => {
       try {
-        this.state ??= this.load()
+        this.state ??= this.load().catch((error: unknown) => {
+          this.state = null // ask the storage again next time
+          throw error
+        })
         const state = await this.state
-        const response = await this.route(request, new URL(request.url), state)
-        if (request.method !== 'GET') await this.store.put(STATE, state)
+        const url = new URL(request.url)
+        // A visit whose tab was simply closed ends here, so the next person never sees its photos.
+        const visit = state.current
+        if (visit && Date.now() - visit.touched >= visit.session.inactivity_timeout_s * 1000) {
+          await this.end(state, 'abandoned')
+        }
+        const booth = url.pathname.startsWith('/api/booth/sessions')
+        if (booth && state.current) state.current.touched = Date.now()
+        const response = await this.route(request, url, state)
+        // Kept on a visit's reads too: a restarted worker must know somebody was still there.
+        if (booth || request.method !== 'GET') await this.store.put(STATE, state)
         return response
       } catch (error) {
         if (error instanceof Refused) return json({ detail: error.message }, error.status)
@@ -312,7 +326,7 @@ export class DemoServer {
       link_opened: false,
       downloads: 0,
     }
-    state.current = { session, profileId: profile.id, startKey: key, record }
+    state.current = { session, profileId: profile.id, startKey: key, record, touched: Date.now() }
     return session
   }
 
@@ -466,6 +480,7 @@ export class DemoServer {
       return json({
         url: 'โหมดตัวอย่าง: รูปอยู่ในเบราว์เซอร์นี้เท่านั้น กดดาวน์โหลดก่อนกด Done',
         qr_svg: NO_QR,
+        // Never null: the page reads that as "the photos are in Google Drive".
         expires_at: new Date(Date.now() + 3600_000).toISOString(),
       })
     }

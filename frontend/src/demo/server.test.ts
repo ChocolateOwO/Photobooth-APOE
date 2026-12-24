@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { FrameMenu } from '../shared/api/client'
 import type { EventProfile } from '../shared/api/adminClient'
@@ -76,7 +76,41 @@ beforeEach(() => {
   server = start()
 })
 
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
 describe('the GitHub Pages demo server', () => {
+  it('ends a visit whose tab was closed, photos and all, but not one still in use', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const { id } = (await call('POST', '/api/booth/sessions', { idempotency_key: 'k1' })).body
+    await call('POST', `/api/booth/sessions/${id}/frame`, { frame_id: 'f1' })
+    await call('POST', `/api/booth/sessions/${id}/captures`, photo(1, 'a'))
+    const photos = () => [...kept.keys()].filter((key) => key.startsWith('photo/')).length
+
+    vi.setSystemTime(Date.now() + 119_000)
+    expect((await call('GET', `/api/booth/sessions/${id}`)).status).toBe(200)
+    server = start() // a restarted worker still knows about that read
+    vi.setSystemTime(Date.now() + 119_000)
+    expect((await call('GET', '/api/booth/sessions/current')).body.id).toBe(id)
+    expect(photos()).toBe(1)
+
+    vi.setSystemTime(Date.now() + 120_000)
+    expect((await call('GET', '/api/booth/sessions/current')).body).toBeNull()
+    expect(photos()).toBe(0)
+    expect((await call('GET', '/api/admin/history')).body.visits).toMatchObject([{ state: 'abandoned' }])
+  })
+
+  it('works again after the storage failed once', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(kept, 'get').mockImplementationOnce(() => {
+      throw new Error('storage failed')
+    })
+    expect((await call('GET', '/api/brand')).status).toBe(500)
+    expect((await call('GET', '/api/brand')).status).toBe(200)
+  })
+
   it('takes a guest from the first photo to the finished prints, then forgets the photos', async () => {
     const { id } = (await call('POST', '/api/booth/sessions', { idempotency_key: 'k1' })).body
     const at = `/api/booth/sessions/${id}`
@@ -100,6 +134,7 @@ describe('the GitHub Pages demo server', () => {
     expect(jobs[1]?.matrix).toEqual([1, 2])
     expect(jobs[1]?.output.slots[0]).toMatchObject({ shot_index: 2, x: 5, width: 30 })
 
+    expect((await call('POST', `${at}/delivery`)).body.expires_at).not.toBeNull() // null means Google Drive
     expect((await call('POST', `${at}/give-up`)).body.state).toBe('completed')
     expect((await call('GET', '/api/booth/sessions/current')).body).toBeNull()
     expect([...kept.keys()].filter((key) => key.startsWith('photo/'))).toEqual([])

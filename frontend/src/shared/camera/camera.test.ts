@@ -38,6 +38,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
   Reflect.deleteProperty(navigator, 'mediaDevices')
 })
 
@@ -46,6 +47,19 @@ describe('the booth camera', () => {
     expect(chooseCamera('192.168.1.135')).toBeInstanceOf(PcCamera)
     expect(chooseCamera('127.0.0.1')).toBeInstanceOf(BrowserCamera)
     expect(chooseCamera('localhost')).toBeInstanceOf(BrowserCamera)
+  })
+
+  it('in the demo tries any other camera when the remembered one is gone', async () => {
+    vi.stubEnv('MODE', 'demo')
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    const stream = new StubStream()
+    const getUserMedia = vi.fn(async (asked: { video: { deviceId?: unknown } }) => {
+      if (asked.video.deviceId) throw Object.assign(new Error(), { name: 'OverconstrainedError' })
+      return stream
+    })
+    withMediaDevices(getUserMedia)
+    expect((await chooseCamera().open('unplugged')).stream).toBe(stream)
+    expect(getUserMedia).toHaveBeenCalledTimes(2)
   })
 
   it("says 'missing' when the PC has no camera to give, before any countdown", async () => {

@@ -3,7 +3,7 @@
 The GitHub Pages demo has no server: its pages read these files instead (frontend/src/demo). The
 data comes from a throw-away instance in a temp folder, never from a studio's own data.
 
-    cd backend && python ../scripts/export_demo.py ../frontend/public/demo
+    cd backend && python ../scripts/export_demo.py ../frontend/build/demo
 """
 
 from __future__ import annotations

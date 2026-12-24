@@ -420,8 +420,9 @@ class DemoCamera extends BrowserCamera {
     try {
       return await super.open(deviceId, 1920)
     } catch (error) {
-      if (error instanceof CameraError && error.problem === 'missing') return new TestCamera().open()
-      throw error
+      if (!(error instanceof CameraError) || error.problem !== 'missing') throw error
+      // The remembered camera is gone: any other one comes before drawn pictures.
+      return deviceId ? this.open() : new TestCamera().open()
     }
   }
 }

@@ -29,20 +29,25 @@ function done<T>(request: IDBRequest<T>): Promise<T> {
 }
 
 let opened: Promise<IDBDatabase> | null = null
-function table(mode: IDBTransactionMode): Promise<IDBObjectStore> {
-  opened ??= (() => {
-    const request = indexedDB.open('photobooth-demo', 1)
-    request.onupgradeneeded = () => request.result.createObjectStore(TABLE)
-    return done(request)
-  })()
-  return opened.then((db) => db.transaction(TABLE, mode).objectStore(TABLE))
+async function inTable<T>(mode: IDBTransactionMode, work: (table: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  try {
+    opened ??= (() => {
+      const request = indexedDB.open('photobooth-demo', 1)
+      request.onupgradeneeded = () => request.result.createObjectStore(TABLE)
+      return done(request)
+    })()
+    return await done(work((await opened).transaction(TABLE, mode).objectStore(TABLE)))
+  } catch (error) {
+    opened = null // the browser may have closed it: open it again next time
+    throw error
+  }
 }
 
 const store: Store = {
-  get: async (key) => done((await table('readonly')).get(key) as IDBRequest<unknown>),
-  put: async (key, value) => void (await done((await table('readwrite')).put(value, key))),
-  clear: async (prefix) =>
-    void (await done((await table('readwrite')).delete(IDBKeyRange.bound(prefix, `${prefix}\uffff`)))),
+  get: (key) => inTable<unknown>('readonly', (table) => table.get(key)),
+  put: async (key, value) => void (await inTable('readwrite', (table) => table.put(value, key))),
+  clear: (prefix) =>
+    inTable('readwrite', (table) => table.delete(IDBKeyRange.bound(prefix, `${prefix}\uffff`))),
 }
 
 const file = (name: string) => fetch(new URL(`demo/${name}`, worker.registration.scope))
