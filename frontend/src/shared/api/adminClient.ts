@@ -129,11 +129,13 @@ export interface FaceGateConfig {
   enroll_qr_svg: string
   has_staff_bypass_code: boolean
   seconds_window: number
+  /** A place set up in the face app; empty means every camera. */
+  zone: string
 }
 export type FaceGateUpdate = Partial<
   Pick<
     FaceGateConfig,
-    'enabled' | 'mode' | 'hub_url' | 'direct_url' | 'enroll_url' | 'seconds_window'
+    'enabled' | 'mode' | 'hub_url' | 'direct_url' | 'enroll_url' | 'seconds_window' | 'zone'
   >
 > & { staff_bypass_code?: string }
 export interface FaceGateStats {
@@ -515,6 +517,8 @@ export function createAdminApiClient(
     faceGate: () => send<FaceGateConfig>('GET', '/api/admin/face-gate/config'),
     saveFaceGate: (update: FaceGateUpdate) =>
       send<FaceGateConfig>('PUT', '/api/admin/face-gate/config', { json: update }),
+    faceGatePlaces: () =>
+      send<{ zones: string[]; why: string }>('GET', '/api/admin/face-gate/places'),
     faceGateStats: () => send<FaceGateStats>('GET', '/api/admin/face-gate/stats'),
     /** The TV screen: its address and the PC camera the TV booth photographs with. */
     screen: () => send<ScreenDetails>('GET', '/api/admin/screen'),
@@ -559,6 +563,7 @@ export function newProfileSettings(theme: EventTheme, layouts: string[]): Profil
     allow_surprise_me: false,
     countdown_seconds: COUNTDOWN_LIMITS.default,
     mirror: true,
+    zoom_step: true,
     inactivity_timeout_s: 120,
     retake_mode: 'per_photo',
     retakes_per_photo: 2,

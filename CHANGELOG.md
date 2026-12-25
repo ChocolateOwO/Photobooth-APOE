@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-25 · Claude (who is playing?)
+
+- After Start, the booth can ask "Who is playing?": the guest taps their face among the people the camera sees at this booth's place, or skips. With no answer in time the closest face is used and marked as a guess.
+- The face app switches this on or off per place and sets the waiting time. The booth needs its place chosen in Admin, Face Gate. When the face app is off, slow or has no places, the booth starts as before.
+- The booth tells the face app when the visit starts and ends (codename ids only, no photos are stored by the booth).
+
+## 2026-12-25 · Claude (file guard)
+
+- The full backend tests pass again: the file guard now accepts the waiting-screen videos and the face model that are already in the project. It lists each file by name, so any new large or binary file is still refused.
+
 ## 2026-12-18 · Claude
 
 - Fixed "The camera could not be started" after the countdown on the Hub-camera booth (every frame, not one): the booth server asked the Hub for its camera list again every few seconds and a photo that arrived during that slow answer waited past the 8 s limit. The list is now renewed in the background and an open camera stream is used without it. A full photo that hangs is dropped after 5 s and asked for again (up to 3 tries), and a photo that still does not come says "The camera is slow to answer. Try again." instead of a start-up error.
@@ -12,6 +22,10 @@
 - Share the active booth palette with the MICE activity toolbar in embedded mode.
 - Improve the Photobooth title contrast and keep the start screen within the viewport on portrait and landscape displays.
 - Add the opt-in sideways camera turn (`?cameraTurn=90|180|270`) and the unit tests for the Hub cameras, so this repo matches ChocolateOwO/Photobooth.
+
+## 2026-12-24 · Claude
+
+- Admin → System → Face Gate has "Place of this booth": pick a place set up in the face app, and the booth only counts people seen at that place. A game at the same spot can pick the same place. "Every camera" (the default) works as before. A face service without places is reported as offline instead of letting in somebody seen elsewhere. Needs a face app and MICE Hub that know places.
 
 ## 2026-12-23 · Claude (Face Gate)
 

@@ -32,6 +32,7 @@ Find a file here first, then open only that file or section: `rg` the name, read
 - `0020_retake_limit.py` - Whether an event's retake number is per photo or for the whole visit.
 - `0024_wait_look.py` - Adds the letters, years, greeting and wishes of the New Year waiting screens.
 - `0025_wait_layers.py` - Adds the middle and front picture layers (picture or GIF) of the waiting screen.
+- `0026_zoom_step.py` - Adds the event switch for the zoom step before the first photo.
 
 ## backend/src/photobooth/
 
@@ -477,9 +478,13 @@ The GitHub Pages demo (`npm run build:demo`, `.github/workflows/pages.yml`): the
 - `FrameSelectPage.test.tsx` - (no header line - add one)
 - `FrameSelectPage.tsx` - (no header line - add one)
 - `PhotoDialog.tsx` - (no header line - add one)
+- `PlayerPickerOverlay.module.css` - "Who is playing?" dialog styles.
+- `PlayerPickerOverlay.test.tsx` - Tests of the "Who is playing?" dialog and the start screen around it.
+- `PlayerPickerOverlay.tsx` - "Who is playing?": the guest taps their own face among the people the camera sees.
 - `PhotoWait.tsx` - The photo-waiting screen: plays the look the event chose (Santa, snowman, gift box or Valentine carousel) in a frame.
 - `boothMenu.ts` - (no header line - add one)
 - `boothServices.ts` - (no header line - add one)
+- `playReport.ts` - Tells the face app when a visit starts and ends, and who the guest said they are.
 - `boothZoom.test.ts` - (no header line - add one)
 - `boothZoom.ts` - (no header line - add one)
 - `colorMatrix.node.test.ts` - (no header line - add one)

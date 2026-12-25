@@ -35,6 +35,15 @@ class BypassRequest(BaseModel):
     code: str = Field(min_length=1, max_length=64)
 
 
+class PlayReport(BaseModel):
+    play_id: str = Field(min_length=1, max_length=64)
+    event: Literal["start", "end"]
+    players: list[Annotated[str, Field(min_length=1, max_length=64)]] = Field(
+        default_factory=list, max_length=8
+    )
+    guessed: bool = False
+
+
 class FaceGateConfigUpdate(BaseModel):
     enabled: bool | None = None
     mode: Literal["auto", "hub", "direct"] | None = None
@@ -43,6 +52,7 @@ class FaceGateConfigUpdate(BaseModel):
     enroll_url: str | None = None
     staff_bypass_code: str | None = None
     seconds_window: float | None = Field(default=None, ge=1.0, le=120.0)
+    zone: str | None = Field(default=None, max_length=80)
 
 
 @booth_face_gate_router.get("/status")
@@ -60,9 +70,24 @@ def booth_face_gate_bypass(body: BypassRequest, svc: GateSvc) -> dict[str, objec
     return svc.verify_bypass(body.code).to_dict()
 
 
+@booth_face_gate_router.get("/players")
+def booth_face_gate_players(svc: GateSvc) -> dict[str, object]:
+    return svc.players()
+
+
+@booth_face_gate_router.post("/plays")
+def booth_face_gate_play(body: PlayReport, svc: GateSvc) -> dict[str, object]:
+    return {"ok": svc.report_play(body.play_id, body.event, body.players, body.guessed)}
+
+
 @admin_face_gate_router.get("/config")
 def admin_get_face_gate_config(svc: GateSvc) -> dict[str, object]:
     return svc.public_config()
+
+
+@admin_face_gate_router.get("/places")
+def admin_face_gate_places(svc: GateSvc) -> dict[str, object]:
+    return svc.places()
 
 
 @admin_face_gate_router.put("/config")

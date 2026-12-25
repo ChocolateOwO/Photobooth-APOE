@@ -265,6 +265,7 @@ export class DemoServer {
         background_url: picture('background', s.background_asset_id),
       },
       countdown_seconds: s.countdown_seconds ?? 5,
+      zoom_step: s.zoom_step ?? true,
       footer: {
         mode: s.footer_mode === 'image' && !mark ? 'text' : (s.footer_mode ?? 'text'),
         text: s.footer_text ?? '',

@@ -85,6 +85,36 @@ class FaceGateServiceTests(unittest.TestCase):
         self.assertIn("STAFF_BYPASS", csv_text)
         self.assertIn("denied", csv_text)
 
+    def test_a_place_asks_by_name_and_never_takes_another_places_people(self) -> None:
+        seen: list[str] = []
+        guest = {"who": "MiceGuest", "id": "P001", "known": True}
+
+        def present(url: str, timeout: float) -> tuple[int, dict[str, object]]:
+            seen.append(url)
+            if url.endswith("/zones"):
+                return 200, {"zones": ["Central hall"], "why": ""}
+            if ":8642" in url:  # an old Hub: ignores zone and answers for every camera
+                return 200, {"from": "camera", "people": [guest]}
+            return 200, {"from": "zone", "facesNow": 1, "unknownNow": 1, "people": []}
+
+        svc = FaceGateService(self.tmp, http_get=present)
+        svc.save_config({"enabled": True, "mode": "auto", "zone": " Central hall "})
+
+        res = svc.check_access(camera="booth-cam")
+        self.assertFalse(res.allowed)
+        self.assertEqual((res.outcome, res.source), ("denied", "direct"))
+        self.assertIn("zone=Central+hall", seen[0])
+        self.assertNotIn("camera=", seen[0])
+        self.assertEqual(svc.places(), {"zones": ["Central hall"], "why": ""})
+
+        svc.save_config({"mode": "hub"})
+        self.assertEqual(svc.check_access().outcome, "offline")
+
+        svc.save_config({"zone": ""})
+        res = svc.check_access(camera="booth-cam")
+        self.assertEqual(res.outcome, "matched")
+        self.assertIn("camera=booth-cam", seen[-1])
+
     def test_counts_strangers_the_faces_app_only_reports_as_a_number(self) -> None:
         # The MICE faces app lists only known people; strangers arrive as unknownNow.
         def present(url: str, timeout: float) -> tuple[int, dict[str, object]]:
@@ -113,6 +143,51 @@ class FaceGateServiceTests(unittest.TestCase):
         self.assertIn("192.168.1.10", str(public["enroll_qr_svg"]))
         # No network: a phone cannot open a loopback link, so no QR is offered.
         self.assertEqual(svc_with("127.0.0.1").public_config()["enroll_qr_svg"], "")
+
+    def test_players_and_plays_go_to_the_face_app_of_this_place(self) -> None:
+        sent: list[tuple[str, dict[str, object]]] = []
+        asked: list[str] = []
+
+        def fake_get(url: str, timeout: float) -> tuple[int, dict[str, object]]:
+            asked.append(url)
+            return 200, {
+                "picker": {"enabled": True, "timeout_s": 900},
+                "people": [
+                    {"id": "a", "codename": "Amber", "photo": "http://elsewhere/x.jpg"},
+                    {"codename": "no id"},
+                ],
+            }
+
+        def fake_post(url: str, body: dict[str, object], timeout: float) -> int:
+            sent.append((url, body))
+            return 200
+
+        svc = FaceGateService(self.tmp, http_get=fake_get, http_post=fake_post)
+        # No place chosen: the face app is not asked at all.
+        self.assertFalse(svc.players()["picker"]["enabled"])  # type: ignore[index]
+        self.assertFalse(svc.report_play("p1", "start", [], False))
+        self.assertEqual((asked, sent), ([], []))
+
+        svc.save_config({"zone": "Central hall"})
+        found = svc.players()
+        self.assertEqual(found["picker"], {"enabled": True, "timeout_s": 60})
+        self.assertEqual(
+            found["people"], [{"id": "a", "codename": "Amber", "photo": "", "closest": False}]
+        )
+        self.assertIn("/players?zone=Central+hall", asked[0])
+        self.assertTrue(svc.report_play("p1", "start", ["a"], True))
+        self.assertEqual(sent[0][1]["app"], "photobooth")
+        self.assertEqual(sent[0][1]["zone"], "Central hall")
+
+    def test_picker_stays_off_when_the_face_app_is_down(self) -> None:
+        def down(*_: object) -> tuple[int, dict[str, object]]:
+            raise OSError("down")
+
+        svc = FaceGateService(self.tmp, http_get=down, http_post=down)  # type: ignore[arg-type]
+        svc.save_config({"zone": "Central hall"})
+        self.assertEqual(svc.players()["people"], [])
+        self.assertFalse(svc.players()["picker"]["enabled"])  # type: ignore[index]
+        self.assertFalse(svc.report_play("p1", "end", [], False))
 
 
 if __name__ == "__main__":
